@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaScript para o Piano — Aula</title>
+<style>
+  /* ── Apple Design System Tokens ─────────────────────────────── */
+  :root {
+    --blue:        #0066cc;
+    --blue-dark:   #2997ff;
+    --ink:         #1d1d1f;
+    --ink-muted:   #6e6e73;
+    --ink-48:      #7a7a7a;
+    --canvas:      #ffffff;
+    --parchment:   #f5f5f7;
+    --tile-1:      #272729;
+    --tile-2:      #2a2a2c;
+    --on-dark:     #ffffff;
+    --muted-dark:  #cccccc;
+    --hairline:    #e0e0e0;
+    --nav-black:   #000000;
+    --ff-display:  "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --ff-text:     "SF Pro Text",    system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --ff-mono:     "SF Mono", ui-monospace, "Cascadia Code", monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--ff-text);
+    font-size: 17px;
+    line-height: 1.47;
+    letter-spacing: -0.374px;
+    color: var(--ink);
+    background: var(--canvas);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Global Nav ──────────────────────────────────────────────── */
+  .global-nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--nav-black);
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .global-nav .nav-brand {
+    font-family: var(--ff-display);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: -0.12px;
+    color: var(--on-dark);
+    text-decoration: none;
+  }
+  .global-nav .nav-links {
+    display: flex;
+    gap: 20px;
+    list-style: none;
+  }
+  .global-nav .nav-links a {
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: -0.12px;
+    color: rgba(255,255,255,0.72);
+    text-decoration: none;
+    transition: color .2s;
+  }
+  .global-nav .nav-links a:hover { color: var(--on-dark); }
+  .progress-bar {
+    position: fixed;
+    top: 44px;
+    left: 0;
+    height: 2px;
+    background: var(--blue);
+    width: 0%;
+    z-index: 99;
+    transition: width .1s linear;
+  }
+
+  /* ── Sub-nav ─────────────────────────────────────────────────── */
+  .sub-nav {
+    position: sticky;
+    top: 44px;
+    z-index: 98;
+    height: 52px;
+    background: rgba(245,245,247,0.9);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .sub-nav .course-name {
+    font-family: var(--ff-display);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: 0.231px;
+    color: var(--ink);
+  }
+  .sub-nav .slide-counter {
+    font-size: 14px;
+    color: var(--ink-muted);
+    letter-spacing: -0.224px;
+  }
+
+  /* ── Slide / Tile base ───────────────────────────────────────── */
+  .slide {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px;
+    text-align: center;
+  }
+
+  /* ── Light tiles ─────────────────────────────────────────────── */
+  .slide-light   { background: var(--canvas);    color: var(--ink); }
+  .slide-parchment { background: var(--parchment); color: var(--ink); }
+
+  /* ── Dark tiles ──────────────────────────────────────────────── */
+  .slide-dark    { background: var(--tile-1);    color: var(--on-dark); }
+  .slide-dark-2  { background: var(--tile-2);    color: var(--on-dark); }
+
+  /* ── Typography ──────────────────────────────────────────────── */
+  .hero-display {
+    font-family: var(--ff-display);
+    font-size: 56px;
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.28px;
+  }
+  .display-lg {
+    font-family: var(--ff-display);
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1.10;
+    letter-spacing: 0;
+    margin-bottom: 12px;
+  }
+  .display-md {
+    font-family: var(--ff-display);
+    font-size: 34px;
+    font-weight: 600;
+    line-height: 1.47;
+    letter-spacing: -0.374px;
+  }
+  .tagline {
+    font-family: var(--ff-text);
+    font-size: 21px;
+    font-weight: 400;
+    line-height: 1.19;
+    letter-spacing: 0.231px;
+  }
+  .lead {
+    font-size: 24px;
+    font-weight: 300;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+  .body-copy {
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1.47;
+    letter-spacing: -0.374px;
+  }
+  .caption {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.43;
+    letter-spacing: -0.224px;
+  }
+
+  .muted       { color: var(--ink-muted); }
+  .muted-dark  { color: var(--muted-dark); }
+  .on-dark     { color: var(--on-dark); }
+
+  /* ── Slide number pill ───────────────────────────────────────── */
+  .slide-label {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.224px;
+    color: var(--blue);
+    margin-bottom: 20px;
+    display: block;
+  }
+  .slide-dark .slide-label,
+  .slide-dark-2 .slide-label { color: var(--blue-dark); }
+
+  /* ── Buttons ─────────────────────────────────────────────────── */
+  .btn-primary {
+    display: inline-block;
+    background: var(--blue);
+    color: #fff;
+    font-family: var(--ff-text);
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.374px;
+    padding: 11px 22px;
+    border-radius: 9999px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .btn-primary:active { transform: scale(0.95); }
+
+  .btn-ghost {
+    display: inline-block;
+    background: transparent;
+    color: var(--blue);
+    font-size: 17px;
+    font-weight: 400;
+    letter-spacing: -0.374px;
+    padding: 11px 22px;
+    border-radius: 9999px;
+    border: 1px solid var(--blue);
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .btn-ghost:active { transform: scale(0.95); }
+
+  .cta-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 28px;
+  }
+
+  /* ── Code blocks ─────────────────────────────────────────────── */
+  .code-tile {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+    border-radius: 18px;
+    padding: 28px 32px;
+    text-align: left;
+    max-width: 680px;
+    width: 100%;
+    margin: 24px auto 0;
+  }
+  .slide-light .code-tile,
+  .slide-parchment .code-tile {
+    background: #f5f5f7;
+    border-color: var(--hairline);
+  }
+
+  pre {
+    font-family: var(--ff-mono);
+    font-size: 15px;
+    line-height: 1.9;
+    letter-spacing: 0;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .kw  { color: #2997ff; }
+  .vr  { color: #57cc8a; }
+  .fn  { color: #ffc66d; }
+  .st  { color: #fc9867; }
+  .cm  { color: #6e7681; font-style: italic; }
+  .nm  { color: #d19a66; }
+  .tg  { color: #57cc8a; }
+
+  .slide-light .kw,
+  .slide-parchment .kw  { color: #0066cc; }
+  .slide-light .vr,
+  .slide-parchment .vr  { color: #3b6d11; }
+  .slide-light .fn,
+  .slide-parchment .fn  { color: #854f0b; }
+  .slide-light .st,
+  .slide-parchment .st  { color: #993c1d; }
+  .slide-light .nm,
+  .slide-parchment .nm  { color: #993556; }
+  .slide-light .tg,
+  .slide-parchment .tg  { color: #3b6d11; }
+
+  /* ── Annotation row ──────────────────────────────────────────── */
+  .ann-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    max-width: 880px;
+    width: 100%;
+    margin: 28px auto 0;
+    text-align: left;
+  }
+  .ann-card {
+    border-radius: 18px;
+    padding: 20px 22px;
+  }
+  .slide-light .ann-card,
+  .slide-parchment .ann-card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+  }
+  .slide-dark .ann-card,
+  .slide-dark-2 .ann-card {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+  .ann-card .ann-num {
+    font-family: var(--ff-display);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--blue);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+  .slide-dark .ann-card .ann-num,
+  .slide-dark-2 .ann-card .ann-num { color: var(--blue-dark); }
+  .ann-card .ann-title {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.374px;
+    margin-bottom: 4px;
+  }
+  .ann-card .ann-body {
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: -0.224px;
+    color: var(--ink-muted);
+    line-height: 1.5;
+  }
+  .slide-dark .ann-card .ann-body,
+  .slide-dark-2 .ann-card .ann-body { color: var(--muted-dark); }
+
+  /* ── Comparison 2-col (for/arrow) ────────────────────────────── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    max-width: 820px;
+    width: 100%;
+    margin: 28px auto 0;
+    text-align: left;
+  }
+  .compare-card {
+    border-radius: 18px;
+    padding: 24px 26px;
+  }
+  .slide-dark .compare-card,
+  .slide-dark-2 .compare-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+  .slide-light .compare-card,
+  .slide-parchment .compare-card {
+    background: var(--parchment);
+    border: 1px solid var(--hairline);
+  }
+  .compare-card .cc-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--blue);
+    margin-bottom: 10px;
+  }
+  .slide-dark .compare-card .cc-label,
+  .slide-dark-2 .compare-card .cc-label { color: var(--blue-dark); }
+
+  /* ── HTML structure visual ───────────────────────────────────── */
+  .html-vis {
+    max-width: 720px;
+    width: 100%;
+    margin: 28px auto 0;
+    text-align: left;
+  }
+  .html-row {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .html-box {
+    flex: 1;
+    border-radius: 14px;
+    padding: 16px 20px;
+    font-family: var(--ff-mono);
+    font-size: 13px;
+    line-height: 1.9;
+  }
+  .slide-dark .html-box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+  }
+  .slide-light .html-box,
+  .slide-parchment .html-box {
+    background: var(--parchment);
+    border: 1px solid var(--hairline);
+  }
+  .html-arrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--blue-dark);
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  .slide-light .html-arrow,
+  .slide-parchment .html-arrow { color: var(--blue); }
+  .html-desc {
+    flex: 1.2;
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    font-family: var(--ff-text);
+    line-height: 1.5;
+    letter-spacing: -0.224px;
+  }
+
+  /* ── Piano interactive ───────────────────────────────────────── */
+  .piano-wrap {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 32px 0 16px;
+  }
+  .pkey {
+    width: 58px;
+    height: 120px;
+    border-radius: 0 0 10px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+    transition: transform .08s, background .08s;
+    user-select: none;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.09);
+  }
+  .slide-light .pkey,
+  .slide-parchment .pkey {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+  }
+  .pkey .pk-cls  { font-family: var(--ff-mono); font-size: 8px; color: var(--muted-dark); margin-bottom: 2px; }
+  .pkey .pk-nota { font-family: var(--ff-display); font-size: 16px; font-weight: 600; color: var(--on-dark); }
+  .slide-light .pkey .pk-nota,
+  .slide-parchment .pkey .pk-nota { color: var(--ink); }
+  .slide-light .pkey .pk-cls,
+  .slide-parchment .pkey .pk-cls  { color: var(--ink-48); }
+  .pkey.press {
+    transform: translateY(3px) scale(0.96);
+    background: rgba(0,102,204,0.25) !important;
+  }
+  .log-strip {
+    max-width: 700px;
+    width: 100%;
+    margin: 0 auto;
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-family: var(--ff-mono);
+    font-size: 13px;
+    line-height: 2;
+    min-height: 52px;
+  }
+  .slide-dark .log-strip,
+  .slide-dark-2 .log-strip {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--muted-dark);
+  }
+  .slide-light .log-strip,
+  .slide-parchment .log-strip {
+    background: var(--parchment);
+    border: 1px solid var(--hairline);
+    color: var(--ink-muted);
+  }
+  .ll { animation: fi .2s ease; }
+  @keyframes fi { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+
+  /* ── Iteration stepper ───────────────────────────────────────── */
+  .iter-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .iter-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 9999px;
+    color: var(--muted-dark);
+    font-size: 14px;
+    font-family: var(--ff-text);
+    padding: 8px 20px;
+    cursor: pointer;
+    transition: background .15s, color .15s, transform .1s;
+  }
+  .iter-btn:hover { background: rgba(255,255,255,0.08); color: var(--on-dark); }
+  .iter-btn:active { transform: scale(0.95); }
+  .slide-light .iter-btn,
+  .slide-parchment .iter-btn {
+    border-color: var(--hairline);
+    color: var(--ink-muted);
+  }
+  .slide-light .iter-btn:hover,
+  .slide-parchment .iter-btn:hover { background: var(--parchment); color: var(--ink); }
+  .var-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .var-card {
+    border-radius: 14px;
+    padding: 14px 16px;
+    text-align: left;
+    transition: background .3s;
+  }
+  .slide-dark .var-card,
+  .slide-dark-2 .var-card {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.09);
+  }
+  .slide-light .var-card,
+  .slide-parchment .var-card {
+    background: var(--canvas);
+    border: 1px solid var(--hairline);
+  }
+  .var-card .vc-lbl { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-48); margin-bottom: 4px; }
+  .slide-dark .var-card .vc-lbl { color: rgba(255,255,255,0.4); }
+  .var-card .vc-val { font-family: var(--ff-mono); font-size: 13px; font-weight: 500; word-break: break-all; }
+  .var-card.flash { background: rgba(0,102,204,0.18) !important; }
+
+  /* ── Footer ──────────────────────────────────────────────────── */
+  footer {
+    background: var(--parchment);
+    padding: 40px 24px;
+    text-align: center;
+    border-top: 1px solid var(--hairline);
+  }
+  footer p { font-size: 12px; color: var(--ink-48); letter-spacing: -0.12px; }
+
+  /* ── Responsive ──────────────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .hero-display { font-size: 34px; }
+    .display-lg   { font-size: 28px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .var-grid     { grid-template-columns: repeat(2, 1fr); }
+    .html-row     { flex-direction: column; }
+    .piano-wrap   { flex-wrap: wrap; }
+    .pkey         { width: 42px; height: 96px; }
+    .pkey .pk-cls { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Global Nav -->
+<nav class="global-nav">
+  <a class="nav-brand" href="#">JavaScript</a>
+  <ul class="nav-links">
+    <li><a href="#slide-for">Laço for</a></li>
+    <li><a href="#slide-array">Array</a></li>
+    <li><a href="#slide-vars">Variáveis</a></li>
+    <li><a href="#slide-arrow">Arrow fn</a></li>
+    <li><a href="#slide-html">HTML</a></li>
+    <li><a href="#slide-final">Piano</a></li>
+  </ul>
+</nav>
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Sub-nav -->
+<div class="sub-nav">
+  <span class="course-name">Lógica com JavaScript</span>
+  <span class="slide-counter" id="slideCounter">Slide 1 / 7</span>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 1 — HERO (light)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-light" id="slide-hero" data-slide="1">
+  <span class="slide-label">Aula</span>
+  <h1 class="hero-display">JavaScript<br>para o Piano</h1>
+  <p class="tagline muted" style="margin-top:20px">Laço for · Arrays · Variáveis dinâmicas · Arrow functions</p>
+  <div class="cta-row">
+    <a class="btn-primary" href="#slide-for">Começar</a>
+    <a class="btn-ghost" href="#slide-final">Ver o código final</a>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 2 — LAÇO FOR (dark)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-dark" id="slide-for" data-slide="2">
+  <span class="slide-label">01 — Conceito</span>
+  <h2 class="display-lg on-dark">Laço <code style="font-family:var(--ff-mono);font-size:34px">for</code></h2>
+  <p class="lead muted-dark" style="max-width:520px;margin:0 auto">Repete um bloco de código enquanto uma condição for verdadeira.</p>
+
+  <div class="code-tile">
+<pre><span class="kw">for</span> ( <span class="st">início</span> ; <span class="st">condição</span> ; <span class="st">incremento</span> ) {
+  <span class="cm">// código executado a cada volta</span>
+}
+
+<span class="cm">// exemplo:</span>
+<span class="kw">for</span> (<span class="kw">let</span> <span class="vr">i</span> = <span class="nm">0</span>; <span class="vr">i</span> &lt; <span class="nm">3</span>; <span class="vr">i</span>++) {
+  console.log(<span class="st">"volta "</span> + <span class="vr">i</span>)
+}
+<span class="cm">// → "volta 0"  "volta 1"  "volta 2"</span></pre>
+  </div>
+
+  <div class="ann-grid" style="margin-top:28px">
+    <div class="ann-card">
+      <div class="ann-num">①</div>
+      <div class="ann-title on-dark">let i = 0</div>
+      <div class="ann-body">Início — define o ponto de partida. Arrays começam em 0, então o laço também.</div>
+    </div>
+    <div class="ann-card">
+      <div class="ann-num">②</div>
+      <div class="ann-title on-dark">i &lt; 3</div>
+      <div class="ann-body">Condição — enquanto for verdadeira, o bloco se repete. Quando falsa, o laço para.</div>
+    </div>
+    <div class="ann-card">
+      <div class="ann-num">③</div>
+      <div class="ann-title on-dark">i++</div>
+      <div class="ann-body">Incremento — executado ao final de cada volta. Equivale a <code style="font-family:var(--ff-mono)">i = i + 1</code>.</div>
+    </div>
+  </div>
+
+  <div class="cta-row">
+    <button class="btn-primary" onclick="runFor()">Executar exemplo</button>
+  </div>
+  <div class="log-strip" id="forLog" style="max-width:480px;margin:12px auto 0">
+    <span style="color:rgba(255,255,255,0.3)">clique em "Executar exemplo"...</span>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 3 — ARRAY (parchment)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-parchment" id="slide-array" data-slide="3">
+  <span class="slide-label">02 — Conceito</span>
+  <h2 class="display-lg">Percorrer um array</h2>
+  <p class="lead muted" style="max-width:560px;margin:0 auto">Um array guarda vários valores em sequência. Cada posição tem um índice numérico começando em 0.</p>
+
+  <div class="code-tile">
+<pre><span class="kw">const</span> <span class="vr">frutas</span> = [<span class="st">"maçã"</span>, <span class="st">"banana"</span>, <span class="st">"uva"</span>]
+<span class="cm">//              [0]        [1]        [2]</span>
+
+<span class="vr">frutas</span>[<span class="nm">0</span>]       <span class="cm">// → "maçã"</span>
+<span class="vr">frutas</span>[<span class="nm">1</span>]       <span class="cm">// → "banana"</span>
+<span class="vr">frutas</span>.length   <span class="cm">// → 3  (total de itens)</span>
+
+<span class="cm">// percorrendo com for:</span>
+<span class="kw">for</span> (<span class="kw">let</span> <span class="vr">i</span> = <span class="nm">0</span>; <span class="vr">i</span> &lt; <span class="vr">frutas</span>.length; <span class="vr">i</span>++) {
+  console.log(<span class="vr">frutas</span>[<span class="vr">i</span>])
+}</pre>
+  </div>
+
+  <p class="body-copy muted" style="margin-top:24px;max-width:580px">Clique em cada célula para ver o acesso pelo índice:</p>
+
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0" id="arrCells"></div>
+  <div class="log-strip" id="arrLog" style="max-width:500px;margin:0 auto">
+    <span style="color:var(--ink-48)">selecione um item do array...</span>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 4 — VARIÁVEIS DINÂMICAS (dark-2)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-dark-2" id="slide-vars" data-slide="4">
+  <span class="slide-label">03 — Conceito</span>
+  <h2 class="display-lg on-dark">Variáveis dinâmicas</h2>
+  <p class="lead muted-dark" style="max-width:580px;margin:0 auto">A cada volta do laço, novas variáveis são criadas com valores calculados naquela iteração.</p>
+
+  <div class="code-tile">
+<pre><span class="kw">const</span> <span class="vr">alunos</span> = [<span class="st">"Ana"</span>, <span class="st">"Bruno"</span>, <span class="st">"Carla"</span>]
+
+<span class="kw">for</span> (<span class="kw">let</span> <span class="vr">i</span> = <span class="nm">0</span>; <span class="vr">i</span> &lt; <span class="vr">alunos</span>.length; <span class="vr">i</span>++) {
+  <span class="kw">const</span> <span class="vr">nome</span>     = <span class="vr">alunos</span>[<span class="vr">i</span>]                  <span class="cm">// muda a cada volta</span>
+  <span class="kw">const</span> <span class="vr">numero</span>   = <span class="vr">i</span> + <span class="nm">1</span>                       <span class="cm">// calculada a partir de i</span>
+  <span class="kw">const</span> <span class="vr">msg</span>      = <span class="st">`Aluno ${<span class="vr">numero</span>}: ${<span class="vr">nome</span>}`</span>   <span class="cm">// template string</span>
+  console.log(<span class="vr">msg</span>)
+}</pre>
+  </div>
+
+  <p class="body-copy muted-dark" style="margin-top:24px">Veja as variáveis em cada iteração:</p>
+  <div class="iter-btns" id="iterBtns"></div>
+  <div class="var-grid" id="varCards">
+    <div class="var-card"><div class="vc-lbl">i</div><div class="vc-val on-dark" id="vc_i">—</div></div>
+    <div class="var-card"><div class="vc-lbl">nome</div><div class="vc-val on-dark" id="vc_nome">—</div></div>
+    <div class="var-card"><div class="vc-lbl">numero</div><div class="vc-val on-dark" id="vc_num">—</div></div>
+    <div class="var-card"><div class="vc-lbl">msg</div><div class="vc-val on-dark" id="vc_msg" style="font-size:12px">—</div></div>
+  </div>
+  <p class="caption muted-dark" style="margin-top:20px;max-width:540px;margin-left:auto;margin-right:auto"><strong style="color:var(--on-dark)">Template string:</strong> crase <code style="font-family:var(--ff-mono)">`</code> com <code style="font-family:var(--ff-mono)">${variavel}</code> monta texto dinâmico a cada volta.</p>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 5 — ARROW FUNCTION (light)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-light" id="slide-arrow" data-slide="5">
+  <span class="slide-label">04 — Conceito</span>
+  <h2 class="display-lg">Arrow function <code style="font-family:var(--ff-mono);font-size:34px">() =&gt;</code></h2>
+  <p class="lead muted" style="max-width:560px;margin:0 auto">Forma compacta de escrever funções. A seta <code style="font-family:var(--ff-mono)">=&gt;</code> substitui a palavra <code style="font-family:var(--ff-mono)">function</code>.</p>
+
+  <div class="compare-grid">
+    <div class="compare-card">
+      <div class="cc-label">função tradicional</div>
+<pre style="font-family:var(--ff-mono);font-size:13px;line-height:1.9"><span class="kw">function</span> <span class="fn">dobrar</span>(<span class="vr">n</span>) {
+  <span class="kw">return</span> <span class="vr">n</span> * <span class="nm">2</span>
+}
+
+<span class="fn">dobrar</span>(<span class="nm">5</span>)  <span class="cm">// → 10</span></pre>
+    </div>
+    <div class="compare-card">
+      <div class="cc-label">arrow function</div>
+<pre style="font-family:var(--ff-mono);font-size:13px;line-height:1.9"><span class="kw">const</span> <span class="vr">dobrar</span> = (<span class="vr">n</span>) =&gt; {
+  <span class="kw">return</span> <span class="vr">n</span> * <span class="nm">2</span>
+}
+<span class="cm">// ou em uma linha:</span>
+<span class="kw">const</span> <span class="vr">dobrar</span> = (<span class="vr">n</span>) =&gt; <span class="vr">n</span> * <span class="nm">2</span></pre>
+    </div>
+  </div>
+
+  <div class="code-tile" style="margin-top:20px">
+    <p class="caption muted" style="margin-bottom:10px;font-family:var(--ff-text)">Em eventos — arrow function como handler:</p>
+<pre><span class="vr">botao</span>.onclick = () =&gt; {
+  console.log(<span class="st">"clicado!"</span>)
+}
+<span class="cm">// a função só executa quando o usuário clicar</span></pre>
+  </div>
+
+  <div class="ann-grid" style="margin-top:20px">
+    <div class="ann-card">
+      <div class="ann-num" style="color:var(--blue)">→</div>
+      <div class="ann-title">Sintaxe compacta</div>
+      <div class="ann-body">A seta <code style="font-family:var(--ff-mono)">=&gt;</code> substitui <code style="font-family:var(--ff-mono)">function</code>. Com retorno de uma linha, as chaves e o <code style="font-family:var(--ff-mono)">return</code> também somem.</div>
+    </div>
+    <div class="ann-card">
+      <div class="ann-num" style="color:var(--blue)">◎</div>
+      <div class="ann-title">Closure</div>
+      <div class="ann-body">A arrow function "lembra" variáveis do escopo em que foi criada. No piano, cada tecla guarda seu próprio <code style="font-family:var(--ff-mono)">idAudio</code>.</div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 6 — HTML DO PIANO (dark)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-dark" id="slide-html" data-slide="6">
+  <span class="slide-label">05 — Estrutura HTML</span>
+  <h2 class="display-lg on-dark">O HTML do piano</h2>
+  <p class="lead muted-dark" style="max-width:580px;margin:0 auto">Antes de entender o JavaScript, veja o que o HTML entrega: botões com classes e elementos de áudio com <code style="font-family:var(--ff-mono)">id</code>.</p>
+
+  <div class="code-tile">
+<pre><span class="cm">&lt;!-- botão da tecla dó --&gt;</span>
+<span class="tg">&lt;button</span> type=<span class="st">"button"</span>
+        class=<span class="st">"btn btn-outline-success h-100 fs-1 <u>tecla</u> <u>tecla_c4</u>"</span><span class="tg">&gt;</span>C<span class="tg">&lt;/button&gt;</span>
+<span class="cm">//             [0]  [1]                  [2]    [3]  [4]   [5]</span>
+
+<span class="cm">&lt;!-- elemento de áudio correspondente --&gt;</span>
+<span class="tg">&lt;audio</span> src=<span class="st">"sounds/C4.mp3"</span> id=<span class="st">"som_tecla_c4"</span><span class="tg">&gt;&lt;/audio&gt;</span></pre>
+  </div>
+
+  <div class="html-vis">
+    <div class="html-row">
+      <div class="html-box"><span style="color:#57cc8a">class</span> <span style="opacity:.5">…</span> <span style="color:#fc9867">tecla</span></div>
+      <div class="html-arrow">→</div>
+      <div class="html-desc muted-dark"><code style="font-family:var(--ff-mono);font-size:13px">querySelectorAll('.tecla')</code>&nbsp;captura os 8 botões</div>
+    </div>
+    <div class="html-row">
+      <div class="html-box"><span style="color:#57cc8a">classList</span><span style="opacity:.5">[</span><span style="color:#d19a66">5</span><span style="opacity:.5">]</span> → <span style="color:#fc9867">tecla_c4</span></div>
+      <div class="html-arrow">→</div>
+      <div class="html-desc muted-dark">posição 5 é sempre a classe da nota</div>
+    </div>
+    <div class="html-row">
+      <div class="html-box"><span style="color:#57cc8a">id</span> = <span style="color:#fc9867">som_tecla_c4</span></div>
+      <div class="html-arrow">→</div>
+      <div class="html-desc muted-dark"><code style="font-family:var(--ff-mono);font-size:13px">`#som_${btnAudio}`</code>&nbsp;monta o seletor</div>
+    </div>
+  </div>
+
+  <p class="caption muted-dark" style="max-width:620px;margin:12px auto 0">
+    <strong style="color:var(--on-dark)">Por que classList[5]?</strong> &nbsp;O botão tem 6 classes: <code style="font-family:var(--ff-mono)">btn</code>[0] · <code style="font-family:var(--ff-mono)">btn-outline-success</code>[1] · <code style="font-family:var(--ff-mono)">h-100</code>[2] · <code style="font-family:var(--ff-mono)">fs-1</code>[3] · <code style="font-family:var(--ff-mono)">tecla</code>[4] · <code style="font-family:var(--ff-mono)">tecla_c4</code>[5]. A nota é sempre a última.
+  </p>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SLIDE 7 — CÓDIGO FINAL + SIMULAÇÃO (parchment)
+════════════════════════════════════════════════════════════════════ -->
+<section class="slide slide-parchment" id="slide-final" data-slide="7">
+  <span class="slide-label">06 — Código final</span>
+  <h2 class="display-lg">Os 4 conceitos no piano</h2>
+  <p class="lead muted" style="max-width:600px;margin:0 auto">Agora tudo faz sentido. Cada linha do <code style="font-family:var(--ff-mono)">piano.js</code> usa um dos conceitos aprendidos.</p>
+
+  <div class="code-tile">
+<pre><span class="kw">const</span> <span class="vr">listaDeTeclas</span> = document.querySelectorAll(<span class="st">'.tecla'</span>)
+
+<span class="kw">for</span>(<span class="kw">let</span> <span class="vr">contador</span>=<span class="nm">0</span>; <span class="vr">contador</span>&lt;<span class="vr">listaDeTeclas</span>.length; <span class="vr">contador</span>++) {
+<span class="cm">  // ① laço for — repete para cada uma das 8 teclas</span>
+
+  <span class="kw">const</span> <span class="vr">teclasPiano</span> = <span class="vr">listaDeTeclas</span>[<span class="vr">contador</span>]
+<span class="cm">  // ② array por índice — acessa o botão da posição atual</span>
+
+  <span class="kw">const</span> <span class="vr">btnAudio</span>    = <span class="vr">teclasPiano</span>.classList[<span class="nm">5</span>]
+  <span class="kw">const</span> <span class="vr">idAudio</span>     = <span class="st">`#som_${<span class="vr">btnAudio</span>}`</span>
+<span class="cm">  // ③ variáveis dinâmicas — mudam a cada volta</span>
+
+  <span class="vr">teclasPiano</span>.onclick = () =&gt; {
+    document.querySelector(<span class="vr">idAudio</span>).play()
+  }
+<span class="cm">  // ④ arrow function — closure guarda idAudio da iteração</span>
+}</pre>
+  </div>
+
+  <div class="ann-grid" style="margin-top:20px">
+    <div class="ann-card">
+      <div class="ann-num">①</div>
+      <div class="ann-title">Laço for</div>
+      <div class="ann-body">Itera de <code style="font-family:var(--ff-mono)">contador=0</code> até <code style="font-family:var(--ff-mono)">7</code>, cobrindo as 8 teclas.</div>
+    </div>
+    <div class="ann-card">
+      <div class="ann-num">②</div>
+      <div class="ann-title">Array por índice</div>
+      <div class="ann-body"><code style="font-family:var(--ff-mono)">listaDeTeclas[contador]</code> acessa o botão HTML da posição atual.</div>
+    </div>
+    <div class="ann-card">
+      <div class="ann-num">③</div>
+      <div class="ann-title">Variáveis dinâmicas</div>
+      <div class="ann-body"><code style="font-family:var(--ff-mono)">btnAudio</code> e <code style="font-family:var(--ff-mono)">idAudio</code> mudam a cada volta, montando o seletor correto.</div>
+    </div>
+    <div class="ann-card">
+      <div class="ann-num">④</div>
+      <div class="ann-title">Arrow function</div>
+      <div class="ann-body">Closure "congela" o valor de <code style="font-family:var(--ff-mono)">idAudio</code> — cada tecla sempre toca seu som.</div>
+    </div>
+  </div>
+
+  <p class="body-copy muted" style="margin-top:32px">Simulação — clique nas teclas e veja o laço em ação:</p>
+  <div class="piano-wrap" id="pianoFinal"></div>
+  <div class="log-strip" id="pianoLog" style="max-width:700px;margin:0 auto">
+    <span style="color:var(--ink-48)">clique em uma tecla...</span>
+  </div>
+</section>
+
+
+<!-- Footer -->
+<footer>
+  <p>IFRJ Campus Pinheiral — Técnico em Informática · Web I</p>
+  <p style="margin-top:6px">Lógica com JavaScript — Laço for · Arrays · Variáveis dinâmicas · Arrow functions</p>
+</footer>
+
+
+<script>
+/* ── Progress bar & slide counter ─── */
+const slides = document.querySelectorAll('.slide[data-slide]')
+const counter = document.getElementById('slideCounter')
+const bar = document.getElementById('progressBar')
+const total = slides.length
+
+function updateUI() {
+  const scrollY = window.scrollY
+  const docH = document.documentElement.scrollHeight - window.innerHeight
+  bar.style.width = Math.min(100, (scrollY / docH) * 100) + '%'
+
+  let current = 1
+  slides.forEach(s => {
+    const top = s.getBoundingClientRect().top
+    if (top < window.innerHeight * 0.5) current = parseInt(s.dataset.slide)
+  })
+  counter.textContent = `Slide ${current} / ${total}`
+}
+window.addEventListener('scroll', updateUI, { passive: true })
+updateUI()
+
+/* ── Slide 2: laço for ─── */
+function runFor() {
+  const log = document.getElementById('forLog')
+  log.innerHTML = ''
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('div')
+    d.className = 'll'
+    d.innerHTML = `<span style="color:rgba(255,255,255,.4)">volta ${i}</span>  →  <span style="color:#57cc8a">"volta ${i}"</span>`
+    log.appendChild(d)
+  }
+}
+
+/* ── Slide 3: array células ─── */
+const frutas = ['maçã', 'banana', 'uva', 'laranja', 'manga']
+const arrCells = document.getElementById('arrCells')
+const arrLog = document.getElementById('arrLog')
+frutas.forEach((f, i) => {
+  const btn = document.createElement('button')
+  btn.style.cssText = `
+    background:var(--canvas);border:1px solid var(--hairline);
+    border-radius:14px;padding:14px 18px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    font-family:var(--ff-text);transition:background .1s,transform .1s;
+  `
+  btn.innerHTML = `
+    <span style="font-size:15px;font-weight:600;color:var(--ink)">${f}</span>
+    <span style="font-family:var(--ff-mono);font-size:11px;color:var(--ink-48)">[${i}]</span>
+  `
+  btn.onmouseenter = () => btn.style.background = 'var(--parchment)'
+  btn.onmouseleave = () => btn.style.background = 'var(--canvas)'
+  btn.onclick = () => {
+    arrLog.innerHTML = `<span style="color:var(--ink-48)">frutas[<span style="color:var(--blue)">${i}</span>]</span>  →  <strong style="color:var(--ink)">"${f}"</strong>   <span style="color:var(--ink-48)">(índice ${i} de ${frutas.length - 1})</span>`
+  }
+  arrCells.appendChild(btn)
+})
+
+/* ── Slide 4: variáveis dinâmicas ─── */
+const alunos = ['Ana', 'Bruno', 'Carla']
+const iterBtns = document.getElementById('iterBtns')
+alunos.forEach((_, i) => {
+  const b = document.createElement('button')
+  b.className = 'iter-btn'
+  b.textContent = `Volta ${i}`
+  b.onclick = () => {
+    const n = alunos[i], pos = i + 1, msg = `Aluno ${pos}: ${n}`
+    document.getElementById('vc_i').textContent    = i
+    document.getElementById('vc_nome').textContent = `"${n}"`
+    document.getElementById('vc_num').textContent  = pos
+    document.getElementById('vc_msg').textContent  = `"${msg}"`
+    document.querySelectorAll('#varCards .var-card').forEach(c => {
+      c.classList.add('flash')
+      setTimeout(() => c.classList.remove('flash'), 400)
+    })
+  }
+  iterBtns.appendChild(b)
+})
+
+/* ── Slide 7: piano simulação ─── */
+const teclas = [
+  { nota:'C', cls:'tecla_c4' }, { nota:'D', cls:'tecla_d4' },
+  { nota:'E', cls:'tecla_e4' }, { nota:'F', cls:'tecla_f4' },
+  { nota:'G', cls:'tecla_g4' }, { nota:'A', cls:'tecla_a4' },
+  { nota:'B', cls:'tecla_b4' }, { nota:'C', cls:'tecla_c5' }
+]
+const pf  = document.getElementById('pianoFinal')
+const pLog = document.getElementById('pianoLog')
+
+teclas.forEach((t, i) => {
+  const k = document.createElement('div')
+  k.className = 'pkey'
+  k.innerHTML = `<span class="pk-cls">${t.cls}</span><span class="pk-nota">${t.nota}</span>`
+  k.onclick = () => {
+    k.classList.add('press')
+    setTimeout(() => k.classList.remove('press'), 180)
+    const btnAudio = t.cls
+    const idAudio  = `#som_${btnAudio}`
+    const d = document.createElement('div')
+    d.className = 'll'
+    d.innerHTML = `
+      <span style="color:var(--ink-48)">[${i}]</span>
+      &nbsp;classList[5]=<span style="color:#0066cc">"${btnAudio}"</span>
+      &nbsp;→&nbsp;idAudio=<span style="color:#993c1d">"${idAudio}"</span>
+    `
+    if (!pLog.querySelector('.ll')) pLog.innerHTML = ''
+    pLog.prepend(d)
+  }
+  pf.appendChild(k)
+})
+</script>
+</body>
+</html>
